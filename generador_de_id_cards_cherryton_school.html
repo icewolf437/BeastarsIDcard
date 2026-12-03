@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Student ID Card - Cherryton School</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel / Playfair Display para el encabezado serif elegante e Inter / PT Sans para los datos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serifCard: ['Cinzel', 'Georgia', 'serif'],
+                        cardBody: ['PT Sans', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos personalizados para mantener la proporción exacta y fidelidad visual */
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        /* Contenedor responsivo de la tarjeta que mantiene aspecto 1000:600 (5:3) */
+        .id-card-aspect {
+            aspect-ratio: 1000 / 600;
+            width: 100%;
+            max-width: 650px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Canvas interno escalado fluidamente */
+        #idCardCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 0.375rem;
+        }
+
+        /* Personalización de scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800">
+
+    <!-- Barra Superior -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <!-- Mini emblema SVG -->
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                    <svg class="w-6 h-6" viewBox="0 0 100 120" fill="none" stroke="currentColor" stroke-width="6">
+                        <polygon points="50,5 92,30 92,85 50,115 8,85 8,30" />
+                        <polyline points="50,5 22,85 82,45 18,45 78,85 50,5" stroke-width="4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Cherryton School <span class="text-amber-400 font-normal">| ID Generator</span></h1>
+                    <p class="text-xs text-slate-400">Generador de credenciales estudiantiles para personajes Furry / OCs</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400 bg-slate-800/80 px-3 py-1.5 rounded-full border border-slate-700">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Renderizado HD (1000×600 px)
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- COLUMNA IZQUIERDA: Formulario de Personalización (5 cols en desktop) -->
+            <section class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                <div class="border-b border-slate-800 pb-4">
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                        Datos del Estudiante
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">Completa los campos para actualizar la credencial al instante.</p>
+                </div>
+
+                <!-- 1. Fotografía del Personaje -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-200">1. Fotografía del Personaje</label>
+                    <div class="flex items-center gap-3">
+                        <label for="photoInput" class="flex-1 cursor-pointer flex items-center justify-center gap-2 px-4 py-3 bg-slate-800 hover:bg-slate-700/80 border border-dashed border-slate-600 hover:border-amber-400 rounded-xl transition text-sm text-slate-200 font-medium">
+                            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span id="fileNameLabel">Subir imagen (JPG, PNG, WEBP)</span>
+                        </label>
+                        <input type="file" id="photoInput" accept="image/*" class="hidden">
+                    </div>
+
+                    <!-- Control de encuadre vertical / zoom si la imagen no es cuadrada -->
+                    <div id="photoAdjustControls" class="hidden pt-2 px-3 py-2.5 bg-slate-800/60 rounded-xl border border-slate-700/70 space-y-2">
+                        <div class="flex justify-between text-xs text-slate-300">
+                            <span>Ajuste vertical de encuadre</span>
+                            <span id="offsetYValue">50%</span>
+                        </div>
+                        <input type="range" id="photoOffsetY" min="0" max="100" value="50" class="w-full accent-amber-400 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+                    </div>
+                </div>
+
+                <!-- 2. Nombre (First Name) -->
+                <div class="space-y-1.5">
+                    <label for="charName" class="block text-sm font-medium text-slate-200">2. Nombre (First Name)</label>
+                    <input type="text" id="charName" value="Legoshi" maxlength="24" placeholder="Ej. Legoshi, Louis, Haru, Juno..."
+                        class="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/60 focus:border-amber-400 transition text-sm">
+                </div>
+
+                <!-- 3. Fecha de Nacimiento (Mes y Día) -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-sm font-medium text-slate-200">3. Fecha de Nacimiento (Mes y Día)</label>
+                        <select id="langDate" class="text-xs bg-slate-800 border border-slate-700 text-slate-300 rounded-lg px-2 py-1 focus:outline-none">
+                            <option value="en">Idioma tarjeta: Inglés (April 9)</option>
+                            <option value="es">Idioma tarjeta: Español (9 de Abril)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <select id="birthMonth" class="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400/60 text-sm">
+                            <option value="0">Enero / January</option>
+                            <option value="1">Febrero / February</option>
+                            <option value="2">Marzo / March</option>
+                            <option value="3" selected>Abril / April</option>
+                            <option value="4">Mayo / May</option>
+                            <option value="5">Junio / June</option>
+                            <option value="6">Julio / July</option>
+                            <option value="7">Agosto / August</option>
+                            <option value="8">Septiembre / September</option>
+                            <option value="9">Octubre / October</option>
+                            <option value="10">Noviembre / November</option>
+                            <option value="11">Diciembre / December</option>
+                        </select>
+                        <select id="birthDay" class="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400/60 text-sm">
+                            <!-- Días poblados por JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 4. Classification (Especie) -->
+                <div class="space-y-2">
+                    <label for="charClass" class="block text-sm font-medium text-slate-200">4. Classification (Especie Taxonómica)</label>
+                    <input type="text" id="charClass" value="Carnivore - Canidae - Canis lupus" maxlength="58" placeholder="Ej. Carnivora - Canidae - Vulpes vulpes"
+                        class="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/60 focus:border-amber-400 transition text-sm">
+                    
+                    <!-- Chips de ejemplos rápidos -->
+                    <div class="pt-1">
+                        <span class="text-[11px] text-slate-400 block mb-1.5">Ejemplos rápidos (clic para rellenar):</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-preset="Carnivore - Canidae - Canis lupus" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">🐺 Lobo Gris</button>
+                            <button type="button" data-preset="Artiodactyla - Cervidae - Cervus elaphus" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">🦌 Ciervo Rojo</button>
+                            <button type="button" data-preset="Lagomorpha - Leporidae - Netherland Dwarf" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">🐇 Conejo Enano</button>
+                            <button type="button" data-preset="Carnivora - Canidae - Vulpes vulpes" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">🦊 Zorro Rojo</button>
+                            <button type="button" data-preset="Carnivora - Felidae - Panthera tigris" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">🐯 Tigre</button>
+                            <button type="button" data-preset="Carnivora - Ursidae - Ursus arctos" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">🐻 Oso Pardo</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Opciones Avanzadas (ID Number, Tema, Pie de foto) -->
+                <div class="pt-3 border-t border-slate-800 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- ID Number -->
+                        <div class="space-y-1">
+                            <label for="idNumber" class="block text-xs font-medium text-slate-300">ID Number (8 dígitos)</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="idNumber" value="26012007" maxlength="10"
+                                    class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-amber-400/60">
+                                <button type="button" id="regenIdBtn" title="Generar nuevo ID aleatorio"
+                                    class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-amber-400 transition flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tema de la Tarjeta -->
+                        <div class="space-y-1">
+                            <label for="cardTheme" class="block text-xs font-medium text-slate-300">Tono de Credencial</label>
+                            <select id="cardTheme" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/60">
+                                <option value="classic">Clásico Cherryton (Gris Acero)</option>
+                                <option value="herbivore">Herbívoro (Salvia Suave)</option>
+                                <option value="carnivore">Carnívoro (Azul Nocturno Suave)</option>
+                                <option value="cream">Crema Pergamino</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Texto debajo de la foto -->
+                    <div class="space-y-1">
+                        <label for="photoCaption" class="block text-xs font-medium text-slate-300">Texto bajo la fotografía</label>
+                        <input type="text" id="photoCaption" value="CHERRYTON ACADEMY STUDENT ID" maxlength="36"
+                            class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-slate-200 text-xs uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-amber-400/60">
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMNA DERECHA: Vista Previa en Tiempo Real y Botones de Acción (7 cols en desktop) -->
+            <section class="lg:col-span-7 flex flex-col items-center space-y-6 lg:sticky lg:top-24">
+                
+                <!-- Encabezado de Vista Previa -->
+                <div class="w-full max-w-[650px] flex items-center justify-between">
+                    <span class="text-sm font-medium text-slate-300 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                        Vista Previa de la ID Card
+                    </span>
+                    <span class="text-xs text-slate-400">Listo para imprimir o compartir</span>
+                </div>
+
+                <!-- Lienzo de la Tarjeta (Canvas de Alta Resolución 1000x600) -->
+                <div class="id-card-aspect rounded-md overflow-hidden bg-slate-200 relative group">
+                    <canvas id="idCardCanvas" width="1000" height="600"></canvas>
+                </div>
+
+                <!-- Botones de Descarga y Compartir -->
+                <div class="w-full max-w-[650px] grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <!-- Descargar PNG -->
+                    <button type="button" id="downloadBtn"
+                        class="flex items-center justify-center gap-2.5 px-6 py-3.5 bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Descargar ID Card (PNG)
+                    </button>
+
+                    <!-- Compartir / Copiar Imagen -->
+                    <button type="button" id="shareBtn"
+                        class="flex items-center justify-center gap-2.5 px-6 py-3.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-semibold rounded-xl border border-slate-700 shadow-lg transition cursor-pointer">
+                        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                        Compartir ID Card
+                    </button>
+                </div>
+
+                <!-- Notificación Toast (Sin usar alert) -->
+                <div id="toastNotification" class="hidden w-full max-w-[650px] px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-sm flex items-center gap-2.5 transition-all">
+                    <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span id="toastMessage">¡Imagen generada con éxito!</span>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="border-t border-slate-800/80 py-5 text-center text-xs text-slate-500">
+        <p>Inspirado en la credencial estudiantil de <strong>Cherryton Academy (Beastars)</strong>. Creado para artistas y personajes Furry.</p>
+    </footer>
+
+    <!-- Lógica JavaScript -->
+    <script>
+        /**
+         * Generador de Student ID Cards - Cherryton School
+         * Renderizado directo en HTML5 Canvas 2D a 1000x600px para máxima nitidez
+         * y compatibilidad sin problemas de CORS al descargar o compartir.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Referencias al DOM
+            const canvas = document.getElementById('idCardCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const photoInput = document.getElementById('photoInput');
+            const fileNameLabel = document.getElementById('fileNameLabel');
+            const photoAdjustControls = document.getElementById('photoAdjustControls');
+            const photoOffsetY = document.getElementById('photoOffsetY');
+            const offsetYValue = document.getElementById('offsetYValue');
+
+            const charNameInput = document.getElementById('charName');
+            const birthMonthSelect = document.getElementById('birthMonth');
+            const birthDaySelect = document.getElementById('birthDay');
+            const langDateSelect = document.getElementById('langDate');
+            const charClassInput = document.getElementById('charClass');
+            const idNumberInput = document.getElementById('idNumber');
+            const regenIdBtn = document.getElementById('regenIdBtn');
+            const cardThemeSelect = document.getElementById('cardTheme');
+            const photoCaptionInput = document.getElementById('photoCaption');
+
+            const downloadBtn = document.getElementById('downloadBtn');
+            const shareBtn = document.getElementById('shareBtn');
+            const toastNotification = document.getElementById('toastNotification');
+            const toastMessage = document.getElementById('toastMessage');
+
+            // Estado de la aplicación
+            let uploadedImage = null;
+            let verticalCropPercent = 50; // 0 = arriba, 50 = centro, 100 = abajo
+
+            // Meses en inglés y español
+            const MONTHS_EN = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+            const MONTHS_ES = [
+                'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+            ];
+
+            // Paletas de temas de credencial
+            const THEMES = {
+                classic: {
+                    centerColor: '#eef2f3',
+                    edgeColor: '#c3cdd1',
+                    watermarkColor: 'rgba(138, 128, 100, 0.42)',
+                    textColor: '#14171a',
+                    subTextColor: '#22262a',
+                    photoBg: '#d8e0e3'
+                },
+                herbivore: {
+                    centerColor: '#f1f5f0',
+                    edgeColor: '#c5d4c2',
+                    watermarkColor: 'rgba(116, 133, 103, 0.40)',
+                    textColor: '#161f16',
+                    subTextColor: '#243024',
+                    photoBg: '#dce6da'
+                },
+                carnivore: {
+                    centerColor: '#edf1f5',
+                    edgeColor: '#bcc7d6',
+                    watermarkColor: 'rgba(122, 120, 105, 0.42)',
+                    textColor: '#121821',
+                    subTextColor: '#1e2633',
+                    photoBg: '#d3dce6'
+                },
+                cream: {
+                    centerColor: '#f7f4eb',
+                    edgeColor: '#dcd5c1',
+                    watermarkColor: 'rgba(148, 134, 98, 0.42)',
+                    textColor: '#1f1c16',
+                    subTextColor: '#2e2a22',
+                    photoBg: '#e8e2d3'
+                }
+            };
+
+            // Poblar selector de días (1 al 31)
+            function populateDays() {
+                birthDaySelect.innerHTML = '';
+                for (let d = 1; d <= 31; d++) {
+                    const opt = document.createElement('option');
+                    opt.value = d;
+                    opt.textContent = d;
+                    if (d === 9) opt.selected = true; // Por defecto 9 (como Legoshi: April 9)
+                    birthDaySelect.appendChild(opt);
+                }
+            }
+
+            // Generar ID aleatorio de 8 dígitos estilo Cherryton (ej. 26012007 o 15012089)
+            function generateRandomID() {
+                const prefixes = ['15', '18', '21', '24', '26'];
+                const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+                const middle = String(Math.floor(10 + Math.random() * 89));
+                const end = String(Math.floor(1000 + Math.random() * 8999));
+                return `${prefix}${middle}${end}`;
+            }
+
+            // Mostrar notificación visual no intrusiva
+            let toastTimeout;
+            function showToast(msg, isError = false) {
+                toastMessage.textContent = msg;
+                toastNotification.classList.remove('hidden', 'bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200', 'bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
+                
+                if (isError) {
+                    toastNotification.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
+                } else {
+                    toastNotification.classList.add('bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200');
+                }
+
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastNotification.classList.add('hidden');
+                }, 4500);
+            }
+
+            /**
+             * Dibuja el emblema geométrico hexagonal/escudo de Cherryton School
+             * Se usa tanto para la marca de agua gigante central como para el sello rojo de Headmaster Gon.
+             */
+            function drawCherrytonEmblem(context, cx, cy, width, height, strokeColor, lineWidth) {
+                context.save();
+                context.strokeStyle = strokeColor;
+                context.lineWidth = lineWidth;
+                context.lineJoin = 'miter';
+                context.lineCap = 'butt';
+
+                // Puntos del escudo hexagonal alargado estilo Beastars
+                const top = { x: cx, y: cy - height * 0.50 };
+                const upperRight = { x: cx + width * 0.48, y: cy - height * 0.28 };
+                const lowerRight = { x: cx + width * 0.44, y: cy + height * 0.22 };
+                const bottom = { x: cx, y: cy + height * 0.50 };
+                const lowerLeft = { x: cx - width * 0.44, y: cy + height * 0.22 };
+                const upperLeft = { x: cx - width * 0.48, y: cy - height * 0.28 };
+
+                // Contorno exterior del escudo
+                context.beginPath();
+                context.moveTo(top.x, top.y);
+                context.lineTo(upperRight.x, upperRight.y);
+                context.lineTo(lowerRight.x, lowerRight.y);
+                context.lineTo(bottom.x, bottom.y);
+                context.lineTo(lowerLeft.x, lowerLeft.y);
+                context.lineTo(upperLeft.x, upperLeft.y);
+                context.closePath();
+                context.stroke();
+
+                // Líneas geométricas internas (estrella / 'A' estilizada de la academia)
+                context.beginPath();
+                // Vértice superior hacia base inferior izquierda y derecha
+                context.moveTo(top.x, top.y);
+                context.lineTo(lowerLeft.x, lowerLeft.y);
+
+                context.moveTo(top.x, top.y);
+                context.lineTo(lowerRight.x, lowerRight.y);
+
+                // Barra transversal horizontal
+                const crossY = cy + height * 0.04;
+                const crossHalfW = width * 0.45;
+                context.moveTo(cx - crossHalfW, crossY);
+                context.lineTo(cx + crossHalfW, crossY);
+
+                // Diagonales superiores formando el rombo/estrella interior
+                context.moveTo(upperLeft.x, upperLeft.y);
+                context.lineTo(lowerRight.x, lowerRight.y);
+
+                context.moveTo(upperRight.x, upperRight.y);
+                context.lineTo(lowerLeft.x, lowerLeft.y);
+
+                // Arco / base inferior interna
+                context.moveTo(lowerLeft.x, lowerLeft.y);
+                context.quadraticCurveTo(cx, cy + height * 0.14, lowerRight.x, lowerRight.y);
+
+                context.stroke();
+                context.restore();
+            }
+
+            /**
+             * Dibuja un avatar furry vectorial por defecto si el usuario aún no sube su propia foto
+             */
+            function drawDefaultFurryPlaceholder(context, x, y, w, h, bgColor) {
+                context.save();
+                context.fillStyle = bgColor;
+                context.fillRect(x, y, w, h);
+
+                // Fondo sutil
+                const grad = context.createLinearGradient(x, y, x, y + h);
+                grad.addColorStop(0, '#94a3b8');
+                grad.addColorStop(1, '#64748b');
+                context.fillStyle = grad;
+                context.fillRect(x, y, w, h);
+
+                const cx = x + w / 2;
+                const cy = y + h * 0.56;
+
+                // Hombros / Uniforme escolar Cherryton
+                context.fillStyle = '#f8fafc';
+                context.beginPath();
+                context.ellipse(cx, y + h * 1.02, w * 0.36, h * 0.28, 0, Math.PI, 0);
+                context.fill();
+
+                // Chaleco azul marino Cherryton
+                context.fillStyle = '#2c3e6b';
+                context.beginPath();
+                context.moveTo(cx - w * 0.25, y + h);
+                context.lineTo(cx - w * 0.16, y + h * 0.77);
+                context.lineTo(cx, y + h * 0.92);
+                context.lineTo(cx + w * 0.16, y + h * 0.77);
+                context.lineTo(cx + w * 0.25, y + h);
+                context.closePath();
+                context.fill();
+
+                // Orejas de lobo/cánido
+                context.fillStyle = '#475569';
+                // Oreja izquierda
+                context.beginPath();
+                context.moveTo(cx - w * 0.22, cy - h * 0.12);
+                context.lineTo(cx - w * 0.26, cy - h * 0.42);
+                context.lineTo(cx - w * 0.06, cy - h * 0.24);
+                context.closePath();
+                context.fill();
+                // Oreja derecha
+                context.beginPath();
+                context.moveTo(cx + w * 0.22, cy - h * 0.12);
+                context.lineTo(cx + w * 0.26, cy - h * 0.42);
+                context.lineTo(cx + w * 0.06, cy - h * 0.24);
+                context.closePath();
+                context.fill();
+
+                // Cabeza
+                context.fillStyle = '#64748b';
+                context.beginPath();
+                context.arc(cx, cy - h * 0.04, w * 0.23, 0, Math.PI * 2);
+                context.fill();
+
+                // Hocico claro
+                context.fillStyle = '#e2e8f0';
+                context.beginPath();
+                context.ellipse(cx, cy + h * 0.05, w * 0.13, h * 0.11, 0, 0, Math.PI * 2);
+                context.fill();
+
+                // Nariz
+                context.fillStyle = '#1e293b';
+                context.beginPath();
+                context.ellipse(cx, cy + h * 0.01, w * 0.035, h * 0.025, 0, 0, Math.PI * 2);
+                context.fill();
+
+                // Ojos amistosos
+                context.strokeStyle = '#1e293b';
+                context.lineWidth = 3;
+                context.beginPath();
+                context.arc(cx - w * 0.09, cy - h * 0.06, w * 0.03, Math.PI, 0);
+                context.stroke();
+                context.beginPath();
+                context.arc(cx + w * 0.09, cy - h * 0.06, w * 0.03, Math.PI, 0);
+                context.stroke();
+
+                // Etiqueta sutil "TU FOTO AQUÍ"
+                context.fillStyle = 'rgba(15, 23, 42, 0.65)';
+                context.fillRect(x, y + h - 34, w, 34);
+                context.fillStyle = '#f8fafc';
+                context.font = 'bold 13px Inter, sans-serif';
+                context.textAlign = 'center';
+                context.fillText('SUBE TU FOTOGRAFÍA', cx, y + h - 12);
+
+                context.restore();
+            }
+
+            /**
+             * Función auxiliar para envolver texto largo en múltiples líneas (especialmente Classification)
+             */
+            function drawWrappedText(context, text, x, y, maxWidth, lineHeight) {
+                const words = text.split(' ');
+                let line = '';
+                let currentY = y;
+
+                for (let n = 0; n < words.length; n++) {
+                    const testLine = line + words[n] + ' ';
+                    const metrics = context.measureText(testLine);
+                    const testWidth = metrics.width;
+                    if (testWidth > maxWidth && n > 0) {
+                        context.fillText(line.trim(), x, currentY);
+                        line = words[n] + ' ';
+                        currentY += lineHeight;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                context.fillText(line.trim(), x, currentY);
+                return currentY;
+            }
+
+            /**
+             * Renderiza toda la ID Card en el Canvas de 1000x600
+             */
+            function renderIDCard() {
+                const W = canvas.width;  // 1000
+                const H = canvas.height; // 600
+                const theme = THEMES[cardThemeSelect.value] || THEMES.classic;
+
+                ctx.clearRect(0, 0, W, H);
+
+                // 1. Fondo con degradado radial suave (idéntico al brillo central y bordes sombreados de la referencia)
+                const bgGrad = ctx.createRadialGradient(W * 0.48, H * 0.48, 60, W * 0.5, H * 0.5, W * 0.65);
+                bgGrad.addColorStop(0, theme.centerColor);
+                bgGrad.addColorStop(0.72, theme.centerColor);
+                bgGrad.addColorStop(1, theme.edgeColor);
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Textura sutil de grano / tarjeta plástica mate
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.fillRect(0, 0, W, H * 0.16);
+
+                // 2. Marca de agua central (Emblema gigante de Cherryton School)
+                drawCherrytonEmblem(ctx, W * 0.35, H * 0.54, 295, 360, theme.watermarkColor, 18);
+
+                // 3. Encabezado Superior
+                // "CHERRYTON SCHOOL" en fuente Serif elegante a la izquierda
+                ctx.fillStyle = theme.textColor;
+                ctx.font = '500 44px "Cinzel", Georgia, serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillText('CHERRYTON SCHOOL', 48, 86);
+
+                // "Student ID" a la derecha
+                ctx.font = '400 28px "PT Sans", Arial, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText('Student ID', W - 75, 84);
+
+                // 4. Campos de Datos a la Izquierda
+                const labelX = 48;
+                const valueX = 255;
+                ctx.textAlign = 'left';
+
+                // Valores actuales del formulario
+                const idVal = idNumberInput.value.trim() || '26012007';
+                const monthIndex = parseInt(birthMonthSelect.value, 10);
+                const dayVal = birthDaySelect.value;
+                const dateFormatted = langDateSelect.value === 'en'
+                    ? `${MONTHS_EN[monthIndex]} ${dayVal}`
+                    : `${dayVal} de ${MONTHS_ES[monthIndex]}`;
+                const classVal = charClassInput.value.trim() || 'Carnivore - Canidae - Canis lupus';
+                const nameVal = charNameInput.value.trim() || 'Legoshi';
+
+                // Fila 1: ID Number
+                let rowY = 172;
+                ctx.font = '700 25px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.subTextColor;
+                ctx.fillText('ID Number', labelX, rowY);
+
+                ctx.font = '700 26px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.textColor;
+                ctx.fillText(idVal, valueX, rowY);
+
+                // Fila 2: Date of Birth
+                rowY = 230;
+                ctx.font = '700 25px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.subTextColor;
+                ctx.fillText('Date of Birth', labelX, rowY);
+
+                ctx.font = '700 26px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.textColor;
+                ctx.fillText(dateFormatted, valueX, rowY);
+
+                // Fila 3: Classification (con soporte multi-línea limpio)
+                rowY = 288;
+                ctx.font = '700 25px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.subTextColor;
+                ctx.fillText('Classification', labelX, rowY);
+
+                ctx.font = '700 25px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.textColor;
+                const lastClassY = drawWrappedText(ctx, classVal, valueX, rowY, 325, 34);
+
+                // Fila 4: Name (se ajusta dinámicamente si Classification ocupó 1 o 2 líneas)
+                rowY = Math.max(388, lastClassY + 62);
+                ctx.font = '700 25px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.subTextColor;
+                ctx.fillText('Name', labelX, rowY);
+
+                ctx.font = '700 27px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.textColor;
+                ctx.fillText(nameVal, valueX, rowY);
+
+                // 5. Texto legal inferior izquierdo
+                ctx.font = '700 13.5px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.subTextColor;
+                ctx.fillText('THIS IDENTIFIES THE ABOVE INDIVIDUAL AS A STUDENT OF THIS SCHOOL', 48, H - 52);
+
+                // 6. Fotografía del Personaje (Lado Derecho)
+                const photoX = 615;
+                const photoY = 135;
+                const photoW = 305;
+                const photoH = 315;
+
+                // Sombra sutil alrededor del marco de la foto
+                ctx.save();
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.15)';
+                ctx.shadowBlur = 8;
+                ctx.shadowOffsetY = 2;
+                ctx.fillStyle = theme.photoBg;
+                ctx.fillRect(photoX, photoY, photoW, photoH);
+                ctx.restore();
+
+                // Recorte (clip) para la fotografía con ajuste tipo object-fit: cover
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(photoX, photoY, photoW, photoH);
+                ctx.clip();
+
+                if (uploadedImage) {
+                    const imgRatio = uploadedImage.width / uploadedImage.height;
+                    const boxRatio = photoW / photoH;
+                    let drawW, drawH, drawX, drawY;
+
+                    if (imgRatio > boxRatio) {
+                        // Imagen más ancha que el cuadro
+                        drawH = photoH;
+                        drawW = photoH * imgRatio;
+                        drawX = photoX - (drawW - photoW) * 0.5;
+                        drawY = photoY;
+                    } else {
+                        // Imagen más alta que el cuadro (usar slider de posición vertical)
+                        drawW = photoW;
+                        drawH = photoW / imgRatio;
+                        drawX = photoX;
+                        const maxShiftY = drawH - photoH;
+                        drawY = photoY - maxShiftY * (verticalCropPercent / 100);
+                    }
+                    ctx.drawImage(uploadedImage, drawX, drawY, drawW, drawH);
+                } else {
+                    drawDefaultFurryPlaceholder(ctx, photoX, photoY, photoW, photoH, theme.photoBg);
+                }
+                ctx.restore();
+
+                // Borde fino alrededor de la foto
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(photoX, photoY, photoW, photoH);
+
+                // 7. Pie de fotografía y Firma de Headmaster Gon
+                const captionText = (photoCaptionInput.value.trim() || 'CHERRYTON ACADEMY STUDENT ID').toUpperCase();
+                ctx.font = '700 12px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.subTextColor;
+                ctx.textAlign = 'center';
+                ctx.fillText(captionText, photoX + photoW / 2, photoY + photoH + 22);
+
+                // "Headmaster Gon" + Sello Rojo Hexagonal
+                ctx.font = '700 19px "PT Sans", Arial, sans-serif';
+                ctx.fillStyle = theme.textColor;
+                ctx.textAlign = 'right';
+                ctx.fillText('Headmaster Gon', photoX + photoW - 68, H - 46);
+
+                // Sello rojo oficial de la escuela (idéntico al de la imagen de referencia)
+                drawCherrytonEmblem(ctx, photoX + photoW - 32, H - 53, 46, 56, '#d91e2a', 3.4);
+            }
+
+            // Manejo de subida de imagen local
+            photoInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                fileNameLabel.textContent = file.name.length > 26
+                    ? file.name.substring(0, 23) + '...'
+                    : file.name;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        uploadedImage = img;
+                        // Mostrar control de ajuste si la imagen es vertical
+                        photoAdjustControls.classList.remove('hidden');
+                        renderIDCard();
+                        showToast('Fotografía cargada correctamente en la credencial.');
+                    };
+                    img.onerror = () => {
+                        showToast('No se pudo leer el archivo de imagen. Intenta con otro formato.', true);
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Control deslizante de encuadre vertical
+            photoOffsetY.addEventListener('input', (e) => {
+                verticalCropPercent = parseInt(e.target.value, 10);
+                offsetYValue.textContent = `${verticalCropPercent}%`;
+                renderIDCard();
+            });
+
+            // Botones de presets rápidos de Classification
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    charClassInput.value = btn.getAttribute('data-preset');
+                    renderIDCard();
+                });
+            });
+
+            // Botón regenerar ID Number
+            regenIdBtn.addEventListener('click', () => {
+                idNumberInput.value = generateRandomID();
+                renderIDCard();
+            });
+
+            // Listeners en tiempo real para todos los inputs
+            [charNameInput, birthMonthSelect, birthDaySelect, langDateSelect, charClassInput, idNumberInput, cardThemeSelect, photoCaptionInput].forEach(el => {
+                el.addEventListener('input', renderIDCard);
+                el.addEventListener('change', renderIDCard);
+            });
+
+            // Acción: Descargar ID Card como PNG
+            downloadBtn.addEventListener('click', () => {
+                try {
+                    const rawName = (charNameInput.value.trim() || 'student')
+                        .toLowerCase()
+                        .replace(/[^a-z0-9áéíóúñ_-]/gi, '-');
+                    const filename = `cherryton-id-${rawName}.png`;
+
+                    const dataUrl = canvas.toDataURL('image/png', 1.0);
+                    const link = document.createElement('a');
+                    link.download = filename;
+                    link.href = dataUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    showToast(`¡Descargada como "${filename}"!`);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Ocurrió un error al exportar la imagen.', true);
+                }
+            });
+
+            // Acción: Compartir ID Card (Web Share API con fallback a copiar imagen o descarga)
+            shareBtn.addEventListener('click', async () => {
+                try {
+                    const rawName = (charNameInput.value.trim() || 'student')
+                        .toLowerCase()
+                        .replace(/[^a-z0-9áéíóúñ_-]/gi, '-');
+                    const filename = `cherryton-id-${rawName}.png`;
+
+                    canvas.toBlob(async (blob) => {
+                        if (!blob) {
+                            showToast('No se pudo preparar la imagen para compartir.', true);
+                            return;
+                        }
+
+                        const file = new File([blob], filename, { type: 'image/png' });
+
+                        // 1. Intentar compartir archivo nativamente (Móviles / Safari / Edge / Chrome compatible)
+                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                            try {
+                                await navigator.share({
+                                    title: `Cherryton School ID - ${charNameInput.value || 'Student'}`,
+                                    text: `¡Mira mi credencial estudiantil de Cherryton School para ${charNameInput.value || 'mi personaje'}!`,
+                                    files: [file]
+                                });
+                                showToast('¡Credencial compartida con éxito!');
+                                return;
+                            } catch (shareErr) {
+                                // Si el usuario canceló el diálogo, no mostrar error
+                                if (shareErr.name === 'AbortError') return;
+                            }
+                        }
+
+                        // 2. Fallback en navegadores de escritorio: Copiar imagen directamente al portapapeles
+                        if (navigator.clipboard && window.ClipboardItem) {
+                            try {
+                                await navigator.clipboard.write([
+                                    new ClipboardItem({ 'image/png': blob })
+                                ]);
+                                showToast('¡Imagen copiada al portapapeles! Ya puedes pegarla (Ctrl+V) en Discord, Twitter/X o WhatsApp.');
+                                return;
+                            } catch (clipErr) {
+                                console.warn('ClipboardItem no permitido en este entorno:', clipErr);
+                            }
+                        }
+
+                        // 3. Fallback universal: Descargar la imagen automáticamente
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        showToast('Tu navegador no soporta compartir directo; descargamos la imagen para que la subas donde quieras.');
+                    }, 'image/png');
+                } catch (err) {
+                    console.error(err);
+                    showToast('No se pudo compartir la tarjeta en este navegador.', true);
+                }
+            });
+
+            // Inicialización
+            populateDays();
+            // Esperar a que carguen las fuentes web antes del primer renderizado nítido
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    renderIDCard();
+                });
+            } else {
+                renderIDCard();
+            }
+        });
+    </script>
+</body>
+</html>
